@@ -101,9 +101,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Calendly popup widget -->
-  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet" />
-  <script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 
   <style>
     :root {
@@ -272,6 +269,30 @@
     .form-status { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; display: none; }
     .form-status.ok { display: block; background: #E6FAF7; color: var(--teal-dark); }
     .form-status.err { display: block; background: #FEE2E2; color: #B91C1C; }
+
+    /* Booking dialog */
+    dialog#bookDialog { border: 0; padding: 0; border-radius: 20px; width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; box-shadow: 0 30px 80px rgba(11,31,58,.35); color: var(--ink); }
+    dialog#bookDialog::backdrop { background: rgba(11,31,58,.6); backdrop-filter: blur(3px); }
+    .book-head { background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; padding: 26px 30px; position: relative; }
+    .book-head h3 { color: #fff; font-size: 22px; margin-bottom: 4px; }
+    .book-head p { color: #CBD5E1; font-size: 14px; }
+    .book-close { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+    .book-close:hover { background: rgba(255,255,255,.22); }
+    .book-body { padding: 26px 30px 30px; }
+    .book-step { font-family: var(--font-head); font-weight: 700; color: var(--navy); font-size: 15px; margin: 4px 0 10px; }
+    .book-step span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 13px; margin-right: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .chip-opt span { display: block; padding: 9px 13px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; background: #fff; transition: all .15s; text-align: center; }
+    .chip-opt span small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+    .chip-opt:hover span { border-color: var(--teal); }
+    .chip-opt input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .chip-opt input:checked + span small { color: #5EEAD4; }
+    .chip-opt input:focus-visible + span { box-shadow: 0 0 0 3px rgba(20,184,166,.35); }
+    .tz-note { font-size: 13px; color: var(--muted); margin: -12px 0 18px; }
+    .book-summary { background: #E6FAF7; color: var(--teal-dark); font-weight: 600; font-size: 14px; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; display: none; }
+    .book-summary.show { display: block; }
+    @media (max-width: 560px) { .book-head, .book-body { padding-left: 20px; padding-right: 20px; } }
 
     /* Footer */
     footer { background: var(--navy); color: #94A3B8; padding: 44px 0; font-size: 14px; }
@@ -520,7 +541,7 @@
             <div class="consult-perks">
               <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>Free consultation</div>
               <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>Free estimates</div>
-              <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>Weekdays after 4 PM EST</div>
+              <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>Mon–Thu, 4–8 PM EST</div>
             </div>
           </div>
           <div class="consult-cta">
@@ -528,7 +549,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
               Book Your Time Slot
             </a>
-            <small>Scheduling powered by Calendly</small>
+            <small>Pick a date and time that suits you</small>
           </div>
         </div>
       </div>
@@ -633,7 +654,7 @@
             </div>
             <div class="info-item">
               <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
-              <div><small>Consultation hours</small><strong style="color:var(--navy)">Mon–Fri, after 4 PM EST</strong></div>
+              <div><small>Consultation hours</small><strong style="color:var(--navy)">Mon–Thu, 4–8 PM EST</strong></div>
             </div>
           </div>
         </div>
@@ -721,13 +742,68 @@
     </div>
   </footer>
 
+  <!-- ============ BOOKING DIALOG ============ -->
+  <dialog id="bookDialog" aria-labelledby="bookTitle">
+    <div class="book-head">
+      <h3 id="bookTitle">Book your free 30-minute consultation</h3>
+      <p>Available Monday to Thursday, 4–8 PM EST. We'll confirm your slot by email.</p>
+      <button type="button" class="book-close" id="bookClose" aria-label="Close">×</button>
+    </div>
+    <form class="book-body" id="bookForm" novalidate>
+      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" />
+
+      <div class="book-step"><span>1</span>Choose a date</div>
+      <div class="chips" id="dateChips" role="radiogroup" aria-label="Date"></div>
+
+      <div class="book-step"><span>2</span>Choose a time (EST)</div>
+      <div class="chips" id="timeChips" role="radiogroup" aria-label="Time"></div>
+      <p class="tz-note" id="tzNote"></p>
+
+      <div class="book-step"><span>3</span>Your details</div>
+      <div class="form-row">
+        <div class="field">
+          <label for="bName">Full name <span class="req">*</span></label>
+          <input id="bName" name="name" type="text" required autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="bEmail">Email <span class="req">*</span></label>
+          <input id="bEmail" name="email" type="email" required autocomplete="email" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="bPhone">Phone <span class="req">*</span></label>
+          <input id="bPhone" name="phone" type="tel" required autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="bCompany">Company / Organization</label>
+          <input id="bCompany" name="company" type="text" autocomplete="organization" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="bTopic">What would you like to discuss? <span class="req">*</span></label>
+        <textarea id="bTopic" name="project_details" required style="min-height:90px" placeholder="E.g. a mobile app for my business, a donation system for our temple, course questions…"></textarea>
+      </div>
+
+      <div class="book-summary" id="bookSummary"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="bookSubmit">Request This Time Slot</button>
+      <div class="form-status" id="bookStatus" role="status" aria-live="polite"></div>
+    </form>
+  </dialog>
+
   <script>
     /* =====================================================================
        CONFIGURATION: replace these placeholder values before going live
        ===================================================================== */
     const CONFIG = {
-      // Your Calendly 30-minute event link (set availability to weekdays after 4 PM EST in Calendly)
-      calendlyUrl: "https://calendly.com/techexpressapp/30min",
+      // Consultation booking: requests are emailed here via FormSubmit.co.
+      // The first booking triggers an activation email to this address; click it once.
+      bookingEndpoint: "https://formsubmit.co/ajax/techexpressapp@gmail.com",
+      bookingDays: [1, 2, 3, 4],          // Mon–Thu (0 = Sunday)
+      bookingStartHour: 16,               // 4 PM EST
+      bookingEndHour: 20,                 // 8 PM EST (last slot starts 7:30 PM)
+      bookingSlotMinutes: 30,
+      bookingWeeksAhead: 3,
 
       // Stripe Payment Links (Stripe Dashboard → Payment Links → Create), one per course
       stripeLinks: {
@@ -756,16 +832,119 @@
       toggle.setAttribute("aria-expanded", "false");
     }));
 
-    // Calendly booking buttons
-    document.querySelectorAll(".js-book").forEach(btn => {
-      btn.addEventListener("click", e => {
-        e.preventDefault();
-        if (window.Calendly) {
-          Calendly.initPopupWidget({ url: CONFIG.calendlyUrl });
-        } else {
-          window.open(CONFIG.calendlyUrl, "_blank", "noopener");
-        }
-      });
+    // ---------- Consultation booking ----------
+    const dialog = document.getElementById("bookDialog");
+    const bookForm = document.getElementById("bookForm");
+    const dateChips = document.getElementById("dateChips");
+    const timeChips = document.getElementById("timeChips");
+    const bookSummary = document.getElementById("bookSummary");
+    const bookStatus = document.getElementById("bookStatus");
+    const bookSubmit = document.getElementById("bookSubmit");
+
+    // Today's date in New York, so the date list is the same for every visitor
+    function todayInET() {
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      const get = t => +parts.find(p => p.type === t).value;
+      return new Date(get("year"), get("month") - 1, get("day"));
+    }
+
+    function buildDates() {
+      const start = todayInET();
+      const end = new Date(start); end.setDate(end.getDate() + CONFIG.bookingWeeksAhead * 7);
+      const d = new Date(start); d.setDate(d.getDate() + 1); // earliest: tomorrow
+      dateChips.innerHTML = "";
+      for (; d <= end; d.setDate(d.getDate() + 1)) {
+        if (!CONFIG.bookingDays.includes(d.getDay())) continue;
+        const value = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+        const wd = d.toLocaleDateString("en-US", { weekday: "short" });
+        const md = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        dateChips.insertAdjacentHTML("beforeend",
+          `<label class="chip-opt"><input type="radio" name="preferred_date" value="${value}" required><span>${md}<small>${wd}</small></span></label>`);
+      }
+    }
+
+    function buildTimes() {
+      timeChips.innerHTML = "";
+      for (let m = CONFIG.bookingStartHour * 60; m < CONFIG.bookingEndHour * 60; m += CONFIG.bookingSlotMinutes) {
+        const fmt = mins => { const h = Math.floor(mins / 60), mm = mins % 60; return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+        const label = `${fmt(m)}`;
+        const value = `${fmt(m)} – ${fmt(m + CONFIG.bookingSlotMinutes)} EST`;
+        timeChips.insertAdjacentHTML("beforeend",
+          `<label class="chip-opt"><input type="radio" name="preferred_time" value="${value}" required><span>${label}</span></label>`);
+      }
+    }
+
+    const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    document.getElementById("tzNote").textContent = userTz === "America/New_York"
+      ? "Each consultation lasts 30 minutes."
+      : `All times are US Eastern. Your time zone is ${userTz.replace("_", " ")}. Each consultation lasts 30 minutes.`;
+
+    function updateSummary() {
+      const d = bookForm.querySelector('input[name="preferred_date"]:checked');
+      const t = bookForm.querySelector('input[name="preferred_time"]:checked');
+      if (d && t) {
+        bookSummary.textContent = `Selected: ${d.value}, ${t.value}`;
+        bookSummary.classList.add("show");
+      } else {
+        bookSummary.classList.remove("show");
+      }
+    }
+    bookForm.addEventListener("change", updateSummary);
+
+    function openBooking() {
+      buildDates();
+      buildTimes();
+      updateSummary();
+      bookStatus.className = "form-status";
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    document.querySelectorAll(".js-book").forEach(btn => btn.addEventListener("click", e => { e.preventDefault(); openBooking(); }));
+    document.getElementById("bookClose").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); }); // click on backdrop
+
+    bookForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      bookStatus.className = "form-status";
+      const d = bookForm.querySelector('input[name="preferred_date"]:checked');
+      const t = bookForm.querySelector('input[name="preferred_time"]:checked');
+      if (!d || !t) {
+        bookStatus.textContent = "Please choose a date and a time.";
+        bookStatus.classList.add("err");
+        return;
+      }
+      if (!bookForm.checkValidity()) { bookForm.reportValidity(); return; }
+      if (bookForm._honey.value) return; // spam bot
+
+      const data = Object.fromEntries(new FormData(bookForm).entries());
+      delete data._honey;
+      data.visitor_time_zone = userTz;
+      data._subject = `Consultation request: ${d.value}, ${t.value} – ${data.name}`;
+      data._template = "table";
+      data._captcha = "false";
+      data._replyto = data.email;
+
+      bookSubmit.disabled = true;
+      bookSubmit.textContent = "Sending…";
+      try {
+        const res = await fetch(CONFIG.bookingEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || "Request failed");
+        bookStatus.textContent = `Thank you, ${data.name}! Your request for ${d.value} at ${t.value} has been sent. We'll confirm by email shortly.`;
+        bookStatus.classList.add("ok");
+        bookForm.reset();
+        updateSummary();
+      } catch (err) {
+        bookStatus.innerHTML = 'Sorry, something went wrong. Please email us at <a href="mailto:techexpressapp@gmail.com" style="text-decoration:underline">techexpressapp@gmail.com</a> or call +1-201-208-8976.';
+        bookStatus.classList.add("err");
+      } finally {
+        bookSubmit.disabled = false;
+        bookSubmit.textContent = "Request This Time Slot";
+      }
     });
 
     // Stripe course registration buttons
