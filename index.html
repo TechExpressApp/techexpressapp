@@ -920,6 +920,22 @@
       delete data._honey;
       data.visitor_time_zone = userTz;
       data._subject = `Consultation request: ${d.value}, ${t.value} – ${data.name}`;
+      // Confirmation email sent by FormSubmit to the address in the "email" field
+      data._autoresponse =
+`Hi ${data.name},
+
+Thank you for booking a free 30-minute consultation with Tech Express!
+
+Your requested time:
+${d.value}, ${t.value}
+
+We'll email you shortly to confirm this slot and send the meeting link.
+
+Need to reschedule or have questions? Email us at techexpressapp@gmail.com or call +1-201-208-8976.
+
+Best regards,
+Tech Express
+https://www.techexpressapp.com`;
       data._template = "table";
       data._captcha = "false";
       data._replyto = data.email;
@@ -934,7 +950,7 @@
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || "Request failed");
-        bookStatus.textContent = `Thank you, ${data.name}! Your request for ${d.value} at ${t.value} has been sent. We'll confirm by email shortly.`;
+        bookStatus.textContent = `Thank you, ${data.name}! Your request for ${d.value} at ${t.value} has been sent. A confirmation email is on its way to ${data.email} (check your spam folder if you don't see it).`;
         bookStatus.classList.add("ok");
         bookForm.reset();
         updateSummary();
