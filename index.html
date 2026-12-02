@@ -796,9 +796,10 @@
        CONFIGURATION: replace these placeholder values before going live
        ===================================================================== */
     const CONFIG = {
-      // Consultation booking: requests are emailed here via FormSubmit.co.
-      // The first booking triggers an activation email to this address; click it once.
-      bookingEndpoint: "https://formsubmit.co/ajax/techexpressapp@gmail.com",
+      // Consultation booking: handled by api/book.js, which emails the request and a
+      // confirmation from techexpressapp@gmail.com. If you change the days or hours here,
+      // change them in api/book.js too.
+      bookingEndpoint: "/api/book",
       bookingDays: [1, 2, 3, 4],          // Mon–Thu (0 = Sunday)
       bookingStartHour: 16,               // 4 PM EST
       bookingEndHour: 20,                 // 8 PM EST (last slot starts 7:30 PM)
@@ -812,11 +813,8 @@
         advanced: "https://buy.stripe.com/5kQ00j7ZH8wW4KefOL9fW02"   // $350 Agentic AI
       },
 
-      // Contact form delivery via FormSubmit.co (no backend needed).
-      // After the first submission, FormSubmit emails an activation link to this address.
-      // Once activated, you can replace the email with the random alias FormSubmit gives you
-      // to keep the address out of the page source.
-      formEndpoint: "https://formsubmit.co/ajax/gopi.penugonda@gmail.com"
+      // Contact form: handled by api/contact.js (sends the inquiry and a confirmation email)
+      formEndpoint: "/api/contact"
     };
     /* ===================================================================== */
 
@@ -831,6 +829,22 @@
       links.classList.remove("open");
       toggle.setAttribute("aria-expanded", "false");
     }));
+
+    // POST JSON to one of our /api endpoints. Validation errors (400/429) carry a message for the visitor.
+    async function postJSON(url, data) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(data)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        const err = new Error(json.error || `Request failed (${res.status})`);
+        if ((res.status === 400 || res.status === 429) && json.error) err.userMessage = json.error;
+        throw err;
+      }
+      return json;
+    }
 
     // ---------- Consultation booking ----------
     const dialog = document.getElementById("bookDialog");
@@ -855,11 +869,12 @@
       dateChips.innerHTML = "";
       for (; d <= end; d.setDate(d.getDate() + 1)) {
         if (!CONFIG.bookingDays.includes(d.getDay())) continue;
-        const value = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const long = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
         const wd = d.toLocaleDateString("en-US", { weekday: "short" });
         const md = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
         dateChips.insertAdjacentHTML("beforeend",
-          `<label class="chip-opt"><input type="radio" name="preferred_date" value="${value}" required><span>${md}<small>${wd}</small></span></label>`);
+          `<label class="chip-opt"><input type="radio" name="date" value="${iso}" data-label="${long}" required><span>${md}<small>${wd}</small></span></label>`);
       }
     }
 
@@ -867,10 +882,11 @@
       timeChips.innerHTML = "";
       for (let m = CONFIG.bookingStartHour * 60; m < CONFIG.bookingEndHour * 60; m += CONFIG.bookingSlotMinutes) {
         const fmt = mins => { const h = Math.floor(mins / 60), mm = mins % 60; return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
-        const label = `${fmt(m)}`;
-        const value = `${fmt(m)} – ${fmt(m + CONFIG.bookingSlotMinutes)} EST`;
+        const label = fmt(m);
+        const value = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        const long = `${fmt(m)} – ${fmt(m + CONFIG.bookingSlotMinutes)} EST`;
         timeChips.insertAdjacentHTML("beforeend",
-          `<label class="chip-opt"><input type="radio" name="preferred_time" value="${value}" required><span>${label}</span></label>`);
+          `<label class="chip-opt"><input type="radio" name="time" value="${value}" data-label="${long}" required><span>${label}</span></label>`);
       }
     }
 
@@ -880,10 +896,10 @@
       : `All times are US Eastern. Your time zone is ${userTz.replace("_", " ")}. Each consultation lasts 30 minutes.`;
 
     function updateSummary() {
-      const d = bookForm.querySelector('input[name="preferred_date"]:checked');
-      const t = bookForm.querySelector('input[name="preferred_time"]:checked');
+      const d = bookForm.querySelector('input[name="date"]:checked');
+      const t = bookForm.querySelector('input[name="time"]:checked');
       if (d && t) {
-        bookSummary.textContent = `Selected: ${d.value}, ${t.value}`;
+        bookSummary.textContent = `Selected: ${d.dataset.label}, ${t.dataset.label}`;
         bookSummary.classList.add("show");
       } else {
         bookSummary.classList.remove("show");
@@ -906,8 +922,8 @@
     bookForm.addEventListener("submit", async e => {
       e.preventDefault();
       bookStatus.className = "form-status";
-      const d = bookForm.querySelector('input[name="preferred_date"]:checked');
-      const t = bookForm.querySelector('input[name="preferred_time"]:checked');
+      const d = bookForm.querySelector('input[name="date"]:checked');
+      const t = bookForm.querySelector('input[name="time"]:checked');
       if (!d || !t) {
         bookStatus.textContent = "Please choose a date and a time.";
         bookStatus.classList.add("err");
@@ -919,43 +935,18 @@
       const data = Object.fromEntries(new FormData(bookForm).entries());
       delete data._honey;
       data.visitor_time_zone = userTz;
-      data._subject = `Consultation request: ${d.value}, ${t.value} – ${data.name}`;
-      // Confirmation email sent by FormSubmit to the address in the "email" field
-      data._autoresponse =
-`Hi ${data.name},
-
-Thank you for booking a free 30-minute consultation with Tech Express!
-
-Your requested time:
-${d.value}, ${t.value}
-
-We'll email you shortly to confirm this slot and send the meeting link.
-
-Need to reschedule or have questions? Email us at techexpressapp@gmail.com or call +1-201-208-8976.
-
-Best regards,
-Tech Express
-https://www.techexpressapp.com`;
-      data._template = "table";
-      data._captcha = "false";
-      data._replyto = data.email;
 
       bookSubmit.disabled = true;
       bookSubmit.textContent = "Sending…";
       try {
-        const res = await fetch(CONFIG.bookingEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(data)
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || "Request failed");
-        bookStatus.textContent = `Thank you, ${data.name}! Your request for ${d.value} at ${t.value} has been sent. A confirmation email is on its way to ${data.email} (check your spam folder if you don't see it).`;
+        await postJSON(CONFIG.bookingEndpoint, data);
+        bookStatus.textContent = `Thank you, ${data.name}! Your request for ${d.dataset.label} at ${t.dataset.label} has been sent. A confirmation email is on its way to ${data.email} (check your spam folder if you don't see it).`;
         bookStatus.classList.add("ok");
         bookForm.reset();
         updateSummary();
       } catch (err) {
-        bookStatus.innerHTML = 'Sorry, something went wrong. Please email us at <a href="mailto:techexpressapp@gmail.com" style="text-decoration:underline">techexpressapp@gmail.com</a> or call +1-201-208-8976.';
+        if (err.userMessage) bookStatus.textContent = err.userMessage;
+        else bookStatus.innerHTML = 'Sorry, something went wrong. Please email us at <a href="mailto:techexpressapp@gmail.com" style="text-decoration:underline">techexpressapp@gmail.com</a> or call +1-201-208-8976.';
         bookStatus.classList.add("err");
       } finally {
         bookSubmit.disabled = false;
@@ -988,37 +979,17 @@ https://www.techexpressapp.com`;
 
       const data = Object.fromEntries(new FormData(form).entries());
       delete data._honey;
-      data._subject = `New Tech Express inquiry: ${data.inquiry_type} from ${data.name}`;
-      // Confirmation email sent by FormSubmit to the address in the "email" field
-      data._autoresponse =
-`Hi ${data.name},
-
-Thank you for contacting Tech Express! We've received your inquiry about "${data.inquiry_type}" and will get back to you within one business day.
-
-Want to talk sooner? Book a free 30-minute consultation (Mon–Thu, 4–8 PM EST) at https://www.techexpressapp.com, email us at techexpressapp@gmail.com or call +1-201-208-8976.
-
-Best regards,
-Tech Express
-https://www.techexpressapp.com`;
-      data._template = "table";
-      data._captcha = "false";
-      data._replyto = data.email;
 
       submitBtn.disabled = true;
       submitBtn.textContent = "Sending…";
       try {
-        const res = await fetch(CONFIG.formEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(data)
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || "Request failed");
+        await postJSON(CONFIG.formEndpoint, data);
         statusEl.textContent = `Thank you! Your message has been sent. A confirmation email is on its way to ${data.email} (check your spam folder if you don't see it). We'll get back to you within one business day.`;
         statusEl.classList.add("ok");
         form.reset();
       } catch (err) {
-        statusEl.innerHTML = 'Sorry, something went wrong. Please email us directly at <a href="mailto:techexpressapp@gmail.com" style="text-decoration:underline">techexpressapp@gmail.com</a>.';
+        if (err.userMessage) statusEl.textContent = err.userMessage;
+        else statusEl.innerHTML = 'Sorry, something went wrong. Please email us directly at <a href="mailto:techexpressapp@gmail.com" style="text-decoration:underline">techexpressapp@gmail.com</a>.';
         statusEl.classList.add("err");
       } finally {
         submitBtn.disabled = false;
