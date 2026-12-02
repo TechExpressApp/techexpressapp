@@ -3,7 +3,7 @@
 import nodemailer from "nodemailer";
 
 export const SITE_URL = "https://www.techexpressapp.com";
-export const PHONE = "+1-201-208-8976";
+export const PHONE = "+1-732-707-1616";
 
 // Required environment variables (Vercel → Project → Settings → Environment Variables):
 //   GMAIL_USER          the Gmail address that sends every email (techexpressapp@gmail.com)
