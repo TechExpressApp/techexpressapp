@@ -989,6 +989,17 @@ https://www.techexpressapp.com`;
       const data = Object.fromEntries(new FormData(form).entries());
       delete data._honey;
       data._subject = `New Tech Express inquiry: ${data.inquiry_type} from ${data.name}`;
+      // Confirmation email sent by FormSubmit to the address in the "email" field
+      data._autoresponse =
+`Hi ${data.name},
+
+Thank you for contacting Tech Express! We've received your inquiry about "${data.inquiry_type}" and will get back to you within one business day.
+
+Want to talk sooner? Book a free 30-minute consultation (Mon–Thu, 4–8 PM EST) at https://www.techexpressapp.com, email us at techexpressapp@gmail.com or call +1-201-208-8976.
+
+Best regards,
+Tech Express
+https://www.techexpressapp.com`;
       data._template = "table";
       data._captcha = "false";
       data._replyto = data.email;
@@ -1003,7 +1014,7 @@ https://www.techexpressapp.com`;
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || "Request failed");
-        statusEl.textContent = "Thank you! Your message has been sent. We'll get back to you within one business day.";
+        statusEl.textContent = `Thank you! Your message has been sent. A confirmation email is on its way to ${data.email} (check your spam folder if you don't see it). We'll get back to you within one business day.`;
         statusEl.classList.add("ok");
         form.reset();
       } catch (err) {
