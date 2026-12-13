@@ -44,7 +44,7 @@
           "jobTitle": "Founder & Software Engineer",
           "sameAs": "https://www.linkedin.com/in/gpenugonda/"
         },
-        "areaServed": { "@type": "Country", "name": "United States" },
+        "areaServed": [{ "@type": "Country", "name": "United States" }, { "@type": "Place", "name": "Worldwide" }],
         "priceRange": "$$",
         "knowsAbout": ["Software development", "Web application development", "Mobile app development", "Business process automation", "AWS cloud architecture", "Vercel", "Java", "Spring Boot", "Kafka", "Agentic AI"],
         "hasOfferCatalog": {
@@ -95,7 +95,9 @@
     ]
   }
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1F3A'/%3E%3Cpath d='M36 8 16 36h14l-4 20 22-30H34z' fill='%2314B8A6'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -211,6 +213,13 @@
     #training { background: var(--bg); }
     .dev-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
     .sub-title { font-size: clamp(22px, 3vw, 28px); margin-bottom: 10px; }
+    .industries { margin-bottom: 56px; }
+    .industries .expertise { margin-top: 14px; }
+    .budgets { margin-bottom: 70px; }
+    .budget-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 24px; }
+    .budget { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    .budget-amt { font-family: var(--font-head); font-weight: 800; font-size: 20px; color: var(--navy); margin-bottom: 8px; }
+    .budget p { color: var(--muted); font-size: 14px; }
     .why { display: grid; grid-template-columns: 1fr 1.3fr; gap: 40px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 40px; margin-bottom: 70px; box-shadow: var(--shadow); }
     .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .why-item { background: var(--bg-soft); border-radius: 12px; padding: 18px; }
@@ -304,6 +313,7 @@
     /* Responsive */
     @media (max-width: 1000px) {
       .services { grid-template-columns: repeat(2, 1fr); }
+      .budget-grid { grid-template-columns: repeat(2, 1fr); }
       .courses { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
       .case { grid-template-columns: 1fr; padding: 36px; }
       .why { grid-template-columns: 1fr; }
@@ -321,7 +331,7 @@
       .nav-links .btn { justify-content: center; margin-top: 8px; }
     }
     @media (max-width: 560px) {
-      .services, .case-features, .form-row, .stats, .why-grid, .process { grid-template-columns: 1fr; }
+      .services, .case-features, .form-row, .stats, .why-grid, .process, .budget-grid { grid-template-columns: 1fr; }
       .case, .consult, form.card, .why { padding: 26px 20px; }
     }
   </style>
@@ -392,6 +402,7 @@
           <h2 class="section-title">Real-world engineering experience, applied to your project.</h2>
           <p>Tech Express was founded by <a href="https://www.linkedin.com/in/gpenugonda/" target="_blank" rel="noopener" style="color:var(--teal-dark);font-weight:600;text-decoration:underline">Gopi Krishna Penugonda</a>, an engineer with <strong>more than 20 years of experience</strong> across the software industry, from mission-critical <strong>banking applications</strong> to purpose-driven <strong>non-profit solutions</strong>.</p>
           <p>That depth includes designing and running <strong>cloud architecture on AWS and Vercel</strong>, so the applications we build are secure, scalable and ready for production from day one. We bring the same practical knowledge to our training programs, teaching what is actually used on the job.</p>
+          <p>Tech Express is based in the United States and works remotely with clients across the US and internationally. Consultations, demos and classes all run online, scheduled in Eastern Time.</p>
           <div class="expertise">
             <span class="chip">Banking Systems</span>
             <span class="chip">Non-Profit Solutions</span>
@@ -451,6 +462,30 @@
             <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
             <h3>Support &amp; Maintenance</h3>
             <p>Security updates, performance tuning and monitoring after launch.</p>
+          </div>
+        </div>
+
+        <!-- Industries -->
+        <div class="industries">
+          <h3 class="sub-title">Industries we serve</h3>
+          <div class="expertise">
+            <span class="chip">Non-profits</span>
+            <span class="chip">Places of worship</span>
+            <span class="chip">Banking &amp; financial services</span>
+            <span class="chip">Small businesses</span>
+            <span class="chip">Education &amp; training</span>
+          </div>
+        </div>
+
+        <!-- Typical budgets -->
+        <div class="budgets">
+          <h3 class="sub-title">Typical project budgets</h3>
+          <p class="section-lead" style="font-size:16px">Every project gets a fixed estimate before work starts. These ranges show where common projects usually land.</p>
+          <div class="budget-grid">
+            <div class="budget"><div class="budget-amt">Under $1,000</div><p>A business website, landing page or a single integration added to an existing app.</p></div>
+            <div class="budget"><div class="budget-amt">$1,000–$2,000</div><p>A focused web app or business process app with a few core features.</p></div>
+            <div class="budget"><div class="budget-amt">$2,000–$3,000</div><p>A full web or mobile app with user accounts, payments and integrations.</p></div>
+            <div class="budget"><div class="budget-amt">$3,000+</div><p>Multi-platform products (web, iOS and Android) or complex integrations.</p></div>
           </div>
         </div>
 
@@ -680,10 +715,10 @@
               <label for="budget">Estimated budget</label>
               <select id="budget" name="budget">
                 <option value="">Not sure yet</option>
-                <option>Under $2,000</option>
-                <option>$2,000 – $5,000</option>
-                <option>$5,000 – $15,000</option>
-                <option>$15,000+</option>
+                <option>Under $1,000</option>
+                <option>$1,000 – $2,000</option>
+                <option>$2,000 – $3,000</option>
+                <option>$3,000+</option>
               </select>
             </div>
           </div>

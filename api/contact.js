@@ -13,7 +13,7 @@ const INQUIRY_TYPES = [
   "Training – Advanced Level (Agentic AI)",
   "Other",
 ];
-const BUDGETS = ["", "Under $2,000", "$2,000 – $5,000", "$5,000 – $15,000", "$15,000+"];
+const BUDGETS = ["", "Under $1,000", "$1,000 – $2,000", "$2,000 – $3,000", "$3,000+"];
 
 export default function handler(req, res) {
   return handle(req, res, async (body, cfg) => {
